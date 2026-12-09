@@ -80,5 +80,15 @@ resource "azurerm_redhat_openshift_cluster" "redhat_openshift_clusters" {
       client_secret = service_principal.value.client_secret
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
