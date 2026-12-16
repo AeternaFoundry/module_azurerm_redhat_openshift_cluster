@@ -168,10 +168,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.redhat_openshift_clusters : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
         contains(["Private", "Public"], v.api_server_profile.visibility)
       )
     ])
-    error_message = "must be one of: Private, Public"
+    error_message = "must be one of: \"Private\", \"Public\""
   }
   validation {
     condition = alltrue([
@@ -211,7 +219,15 @@ EOT
         contains(["Private", "Public"], v.ingress_profile.visibility)
       )
     ])
-    error_message = "must be one of: Private, Public"
+    error_message = "must be one of: \"Private\", \"Public\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.main_profile.subnet_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -220,6 +236,14 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
+        v.main_profile.disk_encryption_set_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.main_profile.disk_encryption_set_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -251,7 +275,7 @@ EOT
         v.network_profile.outbound_type == null || (contains(["Loadbalancer", "UserDefinedRouting"], v.network_profile.outbound_type))
       )
     ])
-    error_message = "must be one of: Loadbalancer, UserDefinedRouting"
+    error_message = "must be one of: \"Loadbalancer\", \"UserDefinedRouting\""
   }
   validation {
     condition = alltrue([
@@ -272,6 +296,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.redhat_openshift_clusters : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.worker_profile.subnet_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
         length(v.worker_profile.vm_size) > 0
       )
     ])
@@ -280,10 +312,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.redhat_openshift_clusters : (
+        v.worker_profile.disk_encryption_set_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.worker_profile.disk_encryption_set_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
         v.identity == null || (contains(["UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned"
+    error_message = "must be one of: \"UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
+        v.identity == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.redhat_openshift_clusters : (
+        v.platform_workload_identity_profile == null || (alltrue([for item in v.platform_workload_identity_profile.platform_workload_identity : (can(regex("^(/[^/]+/[^/]+)+$", item.identity_id)))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -325,6 +381,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 16 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
